@@ -1,41 +1,48 @@
-:
+
 
 ---
 
-# 🔐 AI Cybersecurity Advisor  
+# 🔒 AI Cyber Safety Advisor  
 
-An AI-powered application built with **JavaScript** to provide **cybersecurity guidance, risk analysis, and best practices** for safer digital experiences.  
+An AI-powered application that helps users stay safe online by analyzing **emails, SMS messages, QR codes, and website URLs** to detect scams, phishing attempts, fake links, and malware risks. The advisor not only flags suspicious content but also **explains why it looks dangerous**, empowering users to make safer digital choices.  
 
 ## 🚀 Features  
-- 🛡️ **Threat Awareness** – Explains common cyber threats and how to defend against them.  
-- 🔍 **Risk Evaluation** – Identifies potential vulnerabilities in systems or workflows.  
-- 📊 **Security Recommendations** – Suggests best practices like encryption, authentication, and safe browsing.  
-- 🤖 **AI-Powered Responses** – Uses intelligent algorithms to adapt advice based on user queries.  
-- 📚 **Learning Support** – Helps beginners understand cybersecurity concepts in simple terms.  
+- 📧 **Email Analysis** – Detects phishing attempts, fake sender addresses, and malicious attachments.  
+- 📱 **SMS Scanning** – Identifies scam texts, fake OTPs, and suspicious links.  
+- 🔗 **QR Code Safety** – Decodes QR codes and checks if they redirect to unsafe websites.  
+- 🌐 **Website URL Check** – Flags risky domains, fake login pages, and malware-hosting sites.  
+- 🧠 **Explainability** – Provides clear reasons why something is suspicious (e.g., misspelled domains, unusual redirects, fake branding).  
 
 ## 🧩 Tech Stack  
 - **JavaScript (Node.js)** – Core application logic  
-- **Express.js** – For building REST APIs / web interface  
-- **NLP / AI models** – To generate intelligent security advice  
-
+- **Express.js** – REST API / web interface  
+- **AI/NLP Models** – For scam and phishing detection  
+-  
 ## 🎯 Usage  
-- Ask questions like:  
-  - *“How do I secure my Wi-Fi?”*  
-  - *“What are signs of phishing emails?”*  
-  - *“How can I protect sensitive files?”*  
-- The advisor will provide **step-by-step guidance** tailored to your query.  
+Upload any of the following:  
+- Email text or file  
+- SMS message content  
+- QR code image  
+- Website URL  
+
+The advisor will:  
+1. Analyze the input.  
+2. Detect scams, phishing, fake links, or malware risks.  
+3. Explain why the content is suspicious.  
 
 ## 📌 Example  
 ```text
-User: How can I protect my system from ransomware?  
+User: https://paypa1-login.com  
 AI Advisor: 
-1. Keep your OS and apps updated.  
-2. Enable regular backups.  
-3. Use strong endpoint protection.  
-4. Avoid suspicious email attachments.  
+⚠️ Suspicious URL detected!  
+Reason: The domain "paypa1-login.com" is a lookalike of "paypal.com".  
+This is a common phishing technique to steal login credentials.  
+Recommendation: Do not enter your details.  
 ```
 
 ## 🤝 Contributing  
 Contributions are welcome! Fork the repo, create a branch, and submit a pull request.  
+
+
 
 
