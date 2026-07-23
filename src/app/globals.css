@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+:root {
+  --background: 15 23 42; /* #0F172A */
+  --foreground: 248 250 252; /* #F8FAFC */
+  --card: 30 41 59; /* #1E293B */
+  --card-border: 51 65 85; /* #334155 */
+  --text-primary: 248 250 252;
+  --text-secondary: 148 163 184; /* #94A3B8 */
+  
+  --primary: 37 99 235; /* #2563EB */
+  --success: 16 185 129; /* #10B981 */
+  --warning: 245 158 11; /* #F59E0B */
+  --danger: 239 68 68; /* #EF4444 */
+}
+
+html.light {
+  --background: 248 250 252; /* #F8FAFC */
+  --foreground: 15 23 42; /* #0F172A */
+  --card: 255 255 255;
+  --card-border: 226 232 240; /* #E2E8F0 */
+  --text-primary: 15 23 42;
+  --text-secondary: 71 85 105; /* #475569 */
+  
+  --primary: 29 78 216; /* #1D4ED8 */
+  --success: 5 150 105; /* #059669 */
+  --warning: 217 119 6; /* #D97706 */
+  --danger: 220 38 38; /* #DC2626 */
+}
+
+@theme {
+  --color-background: rgb(var(--background));
+  --color-foreground: rgb(var(--foreground));
+  --color-card: rgba(var(--card) / 0.75);
+  --color-card-solid: rgb(var(--card));
+  --color-card-border: rgba(var(--card-border) / 0.5);
+  --color-text-primary: rgb(var(--text-primary));
+  --color-text-secondary: rgb(var(--text-secondary));
+  --color-primary: rgb(var(--primary));
+  --color-success: rgb(var(--success));
+  --color-warning: rgb(var(--warning));
+  --color-danger: rgb(var(--danger));
+  
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui;
+  --font-display: var(--font-poppins), ui-sans-serif, system-ui;
+}
+
+body {
+  background-color: rgb(var(--background));
+  color: rgb(var(--text-primary));
+  transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: hidden;
+}
+
+/* Glassmorphism Styles */
+.glass-card {
+  background: rgba(var(--card) / 0.55);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(var(--card-border) / 0.4);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+}
+
+.glass-nav {
+  background: rgba(var(--background) / 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(var(--card-border) / 0.3);
+}
+
+/* Ambient Glow Backgrounds */
+.ambient-glow {
+  position: absolute;
+  width: 500px;
+  height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--primary) / 0.15) 0%, rgba(var(--primary) / 0) 70%);
+  filter: blur(60px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ambient-glow-success {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--success) / 0.1) 0%, rgba(var(--success) / 0) 75%);
+  filter: blur(50px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Cyber grid mesh overlay */
+.cyber-grid {
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, rgba(var(--card-border) / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--card-border) / 0.05) 1px, transparent 1px);
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+/* Custom typing cursor keyframe for AI Chat */
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+.typing-dot {
+  animation: blink 1.4s infinite both;
+}
+
+.typing-dot:nth-child(2) {
+  animation-delay: .2s;
+}
+
+.typing-dot:nth-child(3) {
+  animation-delay: .4s;
+}
