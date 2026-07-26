@@ -8,30 +8,61 @@ export default function ScreenshotScannerView() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [showResult, setShowResult] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [resultData, setResultData] = useState<{
-    ocrText: string;
-    suspiciousKeywords: string[];
+    verdict: "SAFE" | "SUSPICIOUS" | "MALICIOUS";
     riskScore: number;
-    safetyStatus: "Safe" | "Threat";
-    explanation: string;
+    summary: string;
+    indicators: { type: string; description: string }[];
+    recommendation: string;
+    extractedText: string;
   } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const scanImage = async (file: File | null, demoFileName?: string) => {
+    setScanning(true);
+    setShowResult(false);
+    setErrorMsg(null);
+
+    try {
+      const formData = new FormData();
+
+      if (file) {
+        formData.append("image", file);
+      } else {
+        throw new Error("No image file provided.");
+      }
+
+      const res = await fetch("/api/scan/screenshot", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to scan screenshot");
+      }
+
+      setResultData({
+        verdict: data.verdict,
+        riskScore: data.riskScore,
+        summary: data.summary,
+        indicators: data.indicators || [],
+        recommendation: data.recommendation,
+        extractedText: data.extractedText || "",
+      });
+      setShowResult(true);
+    } catch (err: any) {
+      setErrorMsg(err.message || "An error occurred during screenshot scanning.");
+    } finally {
+      setScanning(false);
+    }
+  };
 
   const loadSample = () => {
     setFileName("suspicious_login_page.png");
-    setScanning(true);
-    setShowResult(false);
-
-    setTimeout(() => {
-      setResultData({
-        ocrText: "[METAMASK] - Confirm ownership of your decentralized recovery keys.\nSecurity Alert: Due to recent blockchain upgrades, all active user accounts must re-verify their 12-word seed phrase within 48 hours to prevent wallet de-synchronization.\n\nEnter seed phrase:\n[                     ]\nConfirm & Upgrade Wallet",
-        suspiciousKeywords: ["METAMASK", "recovery keys", "12-word seed phrase", "de-synchronization", "Confirm & Upgrade"],
-        riskScore: 98,
-        safetyStatus: "Threat",
-        explanation: "The screen capture contains a highly sophisticated decentralized wallet credential harvesting layout. It targets user seed phrases by posing as MetaMask and using urgent system synchronizing warnings. Real MetaMask extensions or portals never prompt for seed phrases directly inside layout components."
-      });
-      setScanning(false);
-      setShowResult(true);
-    }, 1900);
+    setErrorMsg("Demo mode: Please upload a real screenshot image to analyze.");
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -39,26 +70,16 @@ export default function ScreenshotScannerView() {
     if (!file) return;
 
     setFileName(file.name);
-    setScanning(true);
-    setShowResult(false);
-
-    setTimeout(() => {
-      setResultData({
-        ocrText: "Project Plan Status Report:\nTasks Completed: 12\nDeploy Status: Completed\nAuthorized Sign-off: Engineering Lead Jenkins",
-        suspiciousKeywords: [],
-        riskScore: 1,
-        safetyStatus: "Safe",
-        explanation: "No credential fields, warning flags, spoofed layout indicators, or suspect cryptocurrency request patterns were detected. This image contains clean administrative copy."
-      });
-      setScanning(false);
-      setShowResult(true);
-    }, 1900);
+    setSelectedFile(file);
+    scanImage(file);
   };
 
   const clearForm = () => {
     setFileName(null);
+    setSelectedFile(null);
     setShowResult(false);
     setResultData(null);
+    setErrorMsg(null);
   };
 
   return (
@@ -145,19 +166,8 @@ export default function ScreenshotScannerView() {
                     <span className="text-[9px] font-mono text-text-secondary">OCR Output</span>
                   </div>
 
-                  {/* Render text with highlights */}
                   <div className="bg-background/60 p-4 rounded-xl border border-card-border font-mono text-[10px] text-text-secondary leading-relaxed h-[290px] overflow-y-auto no-scrollbar whitespace-pre-wrap">
-                    {resultData.ocrText.split("\n").map((line, lIdx) => {
-                      let renderedLine = line;
-                      // Highlight keywords in OCR text
-                      resultData.suspiciousKeywords.forEach(kw => {
-                        const regex = new RegExp(`(${kw})`, 'gi');
-                        renderedLine = renderedLine.replace(regex, `<mark class="bg-danger/25 text-danger font-bold px-1 rounded">$1</mark>`);
-                      });
-                      return (
-                        <div key={lIdx} dangerouslySetInnerHTML={{ __html: renderedLine }} />
-                      );
-                    })}
+                    {resultData.extractedText || "No text extracted from the image."}
                   </div>
                 </div>
 
@@ -165,32 +175,32 @@ export default function ScreenshotScannerView() {
                 <div className="md:col-span-6 space-y-6">
                   {/* Danger score box */}
                   <div className={`p-5 rounded-2xl glass-card border ${
-                    resultData.safetyStatus === "Safe" ? "border-success/20 bg-success/[0.01]" : "border-danger/25 bg-danger/[0.02]"
+                    resultData.verdict === "SAFE" ? "border-success/20 bg-success/[0.01]" : "border-danger/25 bg-danger/[0.02]"
                   }`}>
                     <div className="flex items-start justify-between">
                       <div>
-                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
-                          resultData.safetyStatus === "Safe" ? "bg-success/15 text-success border border-success/20" : "bg-danger/15 text-danger border border-danger/20"
+                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                          resultData.verdict === "SAFE" ? "bg-success/15 text-success border-success/20" : "bg-danger/15 text-danger border-danger/20"
                         }`}>
-                          {resultData.safetyStatus === "Safe" ? "Safe Graphic layout" : "Phishing Layout Found"}
+                          {resultData.verdict === "SAFE" ? "Safe Graphic Layout" : "Phishing Layout Found"}
                         </span>
                         <h4 className="font-display font-bold text-sm text-text-primary mt-3">Final Security Verdict</h4>
                       </div>
                       <div className="text-right">
                         <span className="text-[9px] uppercase font-mono text-text-secondary block">Risk Score</span>
-                        <span className={`font-display font-extrabold text-2xl ${resultData.safetyStatus === "Safe" ? "text-success" : "text-danger"}`}>
+                        <span className={`font-display font-extrabold text-2xl ${resultData.verdict === "SAFE" ? "text-success" : "text-danger"}`}>
                           {resultData.riskScore}%
                         </span>
                       </div>
                     </div>
 
-                    {resultData.suspiciousKeywords.length > 0 && (
+                    {resultData.indicators.length > 0 && (
                       <div className="mt-4 pt-3 border-t border-card-border/60">
-                        <span className="text-[10px] text-text-secondary font-medium block mb-2">High Risk Keywords Identified:</span>
+                        <span className="text-[10px] text-text-secondary font-medium block mb-2">Threat Indicators:</span>
                         <div className="flex flex-wrap gap-1.5">
-                          {resultData.suspiciousKeywords.map((kw, i) => (
+                          {resultData.indicators.map((ind, i) => (
                             <span key={i} className="text-[9px] font-mono bg-danger/10 text-danger border border-danger/15 px-2 py-0.5 rounded">
-                              {kw}
+                              {ind.description}
                             </span>
                           ))}
                         </div>
@@ -202,19 +212,32 @@ export default function ScreenshotScannerView() {
                   <div className="p-5 rounded-2xl glass-card border border-card-border space-y-3">
                     <span className="text-[10px] font-mono font-medium text-text-secondary uppercase tracking-wider block">AI Safety Diagnosis</span>
                     <p className="text-xs text-text-secondary leading-relaxed">
-                      {resultData.explanation}
+                      {resultData.summary}
                     </p>
 
                     <div className="border-t border-card-border/60 pt-3 flex justify-between items-center text-[10px]">
                       <span className="text-text-secondary font-medium">Recommended Action:</span>
                       <span className={`font-semibold px-2.5 py-0.5 rounded ${
-                        resultData.safetyStatus === "Safe" ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
+                        resultData.verdict === "SAFE" ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
                       }`}>
-                        {resultData.safetyStatus === "Safe" ? "No action required" : "Immediate Quarantine"}
+                        {resultData.recommendation}
                       </span>
                     </div>
                   </div>
                 </div>
+              </motion.div>
+            )}
+
+            {errorMsg && !scanning && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="p-6 rounded-2xl glass-card border border-danger/40 bg-danger/10 text-danger text-xs space-y-2"
+              >
+                <div className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4" /> Scan Notice
+                </div>
+                <div>{errorMsg}</div>
               </motion.div>
             )}
 

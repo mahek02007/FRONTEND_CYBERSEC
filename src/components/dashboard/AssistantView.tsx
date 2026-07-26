@@ -37,7 +37,7 @@ export default function AssistantView() {
     scrollToBottom();
   }, [messages, isTyping]);
 
-  const handleSendMessage = (textToSend: string) => {
+  const handleSendMessage = async (textToSend: string) => {
     if (!textToSend.trim()) return;
 
     const newMsg: Message = {
@@ -50,31 +50,39 @@ export default function AssistantView() {
     setInputText("");
     setIsTyping(true);
 
-    // AI responsive responses
-    setTimeout(() => {
-      let botResponse = "I've analyzed your question. To better assist, make sure to inspect header domains, check for urgent phrasing, or paste details into our specific scanner tools.";
-      const query = textToSend.toLowerCase();
+    try {
+      const res = await fetch("/api/assistant/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: textToSend.trim() }),
+      });
 
-      if (query.includes("smishing") || query.includes("sms")) {
-        botResponse = "Smishing (SMS Phishing) is fraud conducted via text messages. Scammers pretend to be reputable couriers (like USPS or DHL) or banks. Key tips:\n1. Never click links requesting address corrections or password updates.\n2. Forward spam texts to 7726.\n3. Verify directly with the vendor using official channels.";
-      } else if (query.includes("lookalike") || query.includes("domain") || query.includes("link")) {
-        botResponse = "Lookalike domains use characters that mimic famous brands (like paypal-security.com instead of paypal.com). Scammers register these domains hours before launching campaigns. Always look at the core domain preceding the TLD (.com, .net) and confirm SSL certificate issues.";
-      } else if (query.includes("email") || query.includes("work")) {
-        botResponse = "For suspected work email phishing:\n1. Do NOT click links or download .zip/.html attachments.\n2. Look closely at the sender address header (SPF/DKIM checks).\n3. Flag the email using your organization's Report Phishing button.\n4. Inform IT security staff immediately.";
-      } else if (query.includes("scam link") || query.includes("clicked")) {
-        botResponse = "If you clicked a scam link:\n1. Disconnect your device from the internet immediately if you downloaded an attachment.\n2. Change passwords for any account you inputted credentials for.\n3. Monitor credit card records for suspicious activity.\n4. Scan your system with trusted antivirus software.";
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to get AI response");
       }
 
       setMessages((prev) => [
         ...prev,
         {
           sender: "bot",
-          text: botResponse,
+          text: data.reply,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
+    } catch (err: any) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "bot",
+          text: `⚠ Error: ${err.message || "Unable to reach the AI assistant. Please try again."}`,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        }
+      ]);
+    } finally {
       setIsTyping(false);
-    }, 1800);
+    }
   };
 
   return (

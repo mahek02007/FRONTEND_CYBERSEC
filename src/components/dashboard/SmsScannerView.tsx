@@ -9,28 +9,62 @@ export default function SmsScannerView() {
   const [scanning, setScanning] = useState(false);
   const [showResult, setShowResult] = useState(false);
 
+  const [resultData, setResultData] = useState<{
+    verdict: "SAFE" | "SUSPICIOUS" | "MALICIOUS";
+    riskScore: number;
+    summary: string;
+    indicators: { type: string; description: string }[];
+    recommendation: string;
+  } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
   const sampleScam = `USPS Alert: Your package has been placed on hold due to an incomplete address. Please update your details immediately to arrange redelivery: https://usps-delivery-status-update.info/redeliv`;
 
   const loadSample = () => {
     setSmsText(sampleScam);
   };
 
-  const handleScan = (e: React.FormEvent) => {
+  const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!smsText.trim()) return;
 
     setScanning(true);
     setShowResult(false);
+    setErrorMsg(null);
 
-    setTimeout(() => {
-      setScanning(false);
+    try {
+      const res = await fetch("/api/scan/sms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ smsText: smsText.trim() }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to scan SMS");
+      }
+
+      setResultData({
+        verdict: data.verdict,
+        riskScore: data.riskScore,
+        summary: data.summary,
+        indicators: data.indicators || [],
+        recommendation: data.recommendation,
+      });
       setShowResult(true);
-    }, 1800);
+    } catch (err: any) {
+      setErrorMsg(err.message || "An error occurred during SMS scanning.");
+    } finally {
+      setScanning(false);
+    }
   };
 
   const clearForm = () => {
     setSmsText("");
     setShowResult(false);
+    setResultData(null);
+    setErrorMsg(null);
   };
 
   return (
@@ -111,68 +145,94 @@ export default function SmsScannerView() {
               </motion.div>
             )}
 
-            {showResult && !scanning && (
+            {showResult && resultData && !scanning && (
               <motion.div
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="space-y-6"
               >
                 {/* Risk Meter Container */}
-                <div className="p-6 rounded-2xl glass-card border border-danger/25 bg-danger/[0.02]">
+                <div className={`p-6 rounded-2xl glass-card border ${
+                  resultData.verdict === "SAFE" ? "border-success/20 bg-success/[0.01]" : "border-danger/25 bg-danger/[0.02]"
+                }`}>
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-semibold text-danger bg-danger/10 border border-danger/20 px-2.5 py-1 rounded-full flex items-center gap-1">
-                      <AlertTriangle className="h-3.5 w-3.5" /> High Risk Detected
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 border ${
+                      resultData.verdict === "SAFE" ? "bg-success/10 border-success/20 text-success" : "bg-danger/10 border-danger/20 text-danger"
+                    }`}>
+                      {resultData.verdict === "SAFE" ? <ShieldCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                      {resultData.verdict === "SAFE" ? "Safe Message" : `Threat Warning: ${resultData.verdict}`}
                     </span>
-                    <span className="font-mono text-xs text-text-secondary font-bold">Scam Type: Courier Fraud</span>
+                    <span className="font-mono text-xs text-text-secondary font-bold">Risk Assessment</span>
                   </div>
 
                   {/* Horizontal Risk Bar */}
                   <div className="space-y-1.5 pt-2">
                     <div className="flex justify-between text-xs font-medium text-text-secondary">
                       <span>Threat Index</span>
-                      <span className="text-danger font-bold">85% Dangerous</span>
+                      <span className={`font-bold ${resultData.verdict === "SAFE" ? "text-success" : "text-danger"}`}>
+                        {resultData.riskScore}% Risk Score
+                      </span>
                     </div>
                     <div className="h-2.5 w-full bg-background rounded-full overflow-hidden">
                       <motion.div
                         initial={{ width: 0 }}
-                        animate={{ width: "85%" }}
+                        animate={{ width: `${resultData.riskScore}%` }}
                         transition={{ duration: 1 }}
-                        className="h-full bg-gradient-to-r from-warning to-danger rounded-full"
+                        className={`h-full rounded-full ${
+                          resultData.verdict === "SAFE" ? "bg-success" : "bg-gradient-to-r from-warning to-danger"
+                        }`}
                       />
                     </div>
                   </div>
 
-                  {/* Short description */}
+                  {/* Summary */}
                   <p className="text-xs text-text-secondary mt-5 leading-relaxed">
-                    This message impersonates the **United States Postal Service (USPS)** to extract personal data and billing info. The destination link (<code className="bg-background/80 px-1 py-0.5 rounded text-danger">usps-delivery-status-update.info</code>) is a known lookalike credential-harvesting vector registered anonymously 48 hours ago.
+                    {resultData.summary}
                   </p>
+
+                  {resultData.indicators.length > 0 && (
+                    <div className="mt-4 pt-3 border-t border-card-border/60">
+                      <span className="text-[10px] text-text-secondary font-semibold uppercase tracking-wider block mb-2">Threat Indicators:</span>
+                      <div className="flex flex-wrap gap-2">
+                        {resultData.indicators.map((ind, i) => (
+                          <span key={i} className="text-[10px] font-mono bg-danger/10 border border-danger/15 text-danger px-2.5 py-1 rounded-lg">
+                            ⚠ {ind.type}: {ind.description}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Recommendations */}
                 <div className="p-6 rounded-2xl glass-card border border-card-border space-y-4">
-                  <h4 className="text-xs font-semibold text-text-primary">Advisor Recommendations</h4>
-                  <ul className="space-y-2.5 text-xs text-text-secondary">
-                    <li className="flex items-start gap-2.5">
-                      <ChevronRight className="h-4 w-4 text-danger flex-shrink-0 mt-0.5" />
-                      Do NOT click the link or supply any billing/home address parameters.
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <ChevronRight className="h-4 w-4 text-danger flex-shrink-0 mt-0.5" />
-                      Report the message content to your carrier by forwarding to <strong className="text-text-primary">7726 (SPAM)</strong>.
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <ChevronRight className="h-4 w-4 text-danger flex-shrink-0 mt-0.5" />
-                      Block the sender's phone number on your device settings dashboard.
-                    </li>
-                  </ul>
+                  <h4 className="text-xs font-semibold text-text-primary">Advisor Recommendation</h4>
+                  <p className="text-xs text-text-secondary leading-relaxed">
+                    {resultData.recommendation}
+                  </p>
 
                   <div className="border-t border-card-border/60 pt-4 flex justify-between items-center text-[10px]">
                     <span className="text-text-secondary font-medium">Recommended Action:</span>
-                    <span className="font-semibold text-danger bg-danger/10 border border-danger/15 px-2.5 py-0.5 rounded">
-                      Block & Delete
+                    <span className={`font-semibold px-2.5 py-0.5 rounded ${
+                      resultData.verdict === "SAFE" ? "bg-success/10 text-success" : "bg-danger/10 text-danger border border-danger/15"
+                    }`}>
+                      {resultData.recommendation}
                     </span>
                   </div>
                 </div>
+              </motion.div>
+            )}
+
+            {errorMsg && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="p-6 rounded-2xl glass-card border border-danger/40 bg-danger/10 text-danger text-xs space-y-2"
+              >
+                <div className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4" /> Scan Failed
+                </div>
+                <div>{errorMsg}</div>
               </motion.div>
             )}
 

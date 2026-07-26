@@ -10,6 +10,16 @@ export default function EmailScannerView() {
   const [scanning, setScanning] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [scanStep, setScanStep] = useState("");
+  const [resultData, setResultData] = useState<{
+    verdict: "SAFE" | "SUSPICIOUS" | "MALICIOUS";
+    riskScore: number;
+    summary: string;
+    indicators: { type: string; description: string }[];
+    recommendation: string;
+    senderAnalysis?: string;
+    urgencyLevel?: "Low" | "Medium" | "High";
+  } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const samplePhishingText = `From: billing-update@paypal-security-alert.com
 Subject: URGENT: Your PayPal Account Has Been Suspended!
@@ -31,41 +41,51 @@ PayPal Security Team`;
     setFileName("invoice_dispute.eml");
   };
 
-  const handleScan = (e: React.FormEvent) => {
+  const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailText && !fileName) return;
 
     setScanning(true);
     setShowResult(false);
-    
-    // Simulate multi-stage scanning pipeline
-    const steps = [
-      "Connecting to CyberSafe Neural Core...",
-      "Extracting SMTP headers & SPF records...",
-      "Analyzing semantic urgency & social engineering flags...",
-      "Scanning body URLs against threat database...",
-      "Evaluating final confidence rating..."
-    ];
+    setErrorMsg(null);
+    setScanStep("Sending email headers to AI threat engine...");
 
-    let stepIndex = 0;
-    setScanStep(steps[0]);
+    try {
+      const res = await fetch("/api/scan/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emailText: emailText.trim() }),
+      });
 
-    const interval = setInterval(() => {
-      stepIndex++;
-      if (stepIndex < steps.length) {
-        setScanStep(steps[stepIndex]);
-      } else {
-        clearInterval(interval);
-        setScanning(false);
-        setShowResult(true);
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to scan email");
       }
-    }, 900);
+
+      setResultData({
+        verdict: data.verdict,
+        riskScore: data.riskScore,
+        summary: data.summary,
+        indicators: data.indicators || [],
+        recommendation: data.recommendation,
+        senderAnalysis: data.senderAnalysis,
+        urgencyLevel: data.urgencyLevel,
+      });
+      setShowResult(true);
+    } catch (err: any) {
+      setErrorMsg(err.message || "An error occurred during email scanning.");
+    } finally {
+      setScanning(false);
+    }
   };
 
   const clearForm = () => {
     setEmailText("");
     setFileName(null);
     setShowResult(false);
+    setResultData(null);
+    setErrorMsg(null);
   };
 
   return (
@@ -172,24 +192,35 @@ PayPal Security Team`;
               </motion.div>
             )}
 
-            {showResult && !scanning && (
+            {showResult && resultData && !scanning && (
               <motion.div
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="space-y-6"
               >
                 {/* Score Widget */}
-                <div className="p-6 rounded-2xl glass-card border border-danger/20 bg-danger/[0.02]">
+                <div className={`p-6 rounded-2xl glass-card border ${
+                  resultData.verdict === "SAFE" ? "border-success/20 bg-success/[0.01]" : "border-danger/20 bg-danger/[0.02]"
+                }`}>
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="text-xs font-semibold text-danger bg-danger/10 border border-danger/20 px-2.5 py-1 rounded-full flex items-center gap-1.5 w-fit">
-                        <AlertTriangle className="h-3.5 w-3.5" /> Threat Level: Critical
+                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 w-fit border ${
+                        resultData.verdict === "SAFE" ? "bg-success/10 border-success/20 text-success" : "bg-danger/10 border-danger/20 text-danger"
+                      }`}>
+                        {resultData.verdict === "SAFE" ? <CheckCircle className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                        Threat Level: {resultData.verdict}
                       </span>
-                      <h3 className="font-display font-extrabold text-3xl text-text-primary mt-4">Risk Score: 92%</h3>
-                      <p className="text-[10px] text-text-secondary mt-1">Heuristic AI Confidence Level: 97%</p>
+                      <h3 className="font-display font-extrabold text-3xl text-text-primary mt-4">
+                        Risk Score: {resultData.riskScore}%
+                      </h3>
+                      {resultData.urgencyLevel && (
+                        <p className="text-[10px] text-text-secondary mt-1">
+                          Urgency Indicator Level: <strong className="text-text-primary">{resultData.urgencyLevel}</strong>
+                        </p>
+                      )}
                     </div>
 
-                    {/* Circular Score Circle */}
+                    {/* Score Circle */}
                     <div className="relative h-20 w-20 flex items-center justify-center">
                       <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                         <path
@@ -200,55 +231,74 @@ PayPal Security Team`;
                           d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                         />
                         <path
-                          className="text-danger"
+                          className={resultData.verdict === "SAFE" ? "text-success" : "text-danger"}
                           strokeWidth="3.5"
-                          strokeDasharray="92, 100"
+                          strokeDasharray={`${resultData.riskScore}, 100`}
                           strokeLinecap="round"
                           stroke="currentColor"
                           fill="none"
                           d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                         />
                       </svg>
-                      <div className="absolute font-mono font-bold text-sm text-text-primary">92%</div>
+                      <div className="absolute font-mono font-bold text-sm text-text-primary">
+                        {resultData.riskScore}%
+                      </div>
                     </div>
                   </div>
 
                   {/* Threat Indicators */}
-                  <div className="mt-6 border-t border-card-border/60 pt-5">
-                    <h4 className="text-xs font-semibold text-text-primary mb-3">Detected Threat Indicators</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {[
-                        "Suspicious sender domain",
-                        "Urgent emotional wording",
-                        "Spoofed credentials request",
-                        "Shortened URL redirect",
-                        "Lookalike PayPal branding"
-                      ].map((ind, i) => (
-                        <span key={i} className="text-[10px] font-mono bg-danger/10 border border-danger/15 text-danger px-2.5 py-1 rounded-lg">
-                          ⚠ {ind}
-                        </span>
-                      ))}
+                  {resultData.indicators.length > 0 && (
+                    <div className="mt-6 border-t border-card-border/60 pt-5">
+                      <h4 className="text-xs font-semibold text-text-primary mb-3">Detected Threat Indicators</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {resultData.indicators.map((ind, i) => (
+                          <span key={i} className="text-[10px] font-mono bg-danger/10 border border-danger/15 text-danger px-2.5 py-1 rounded-lg">
+                            ⚠ {ind.type}: {ind.description}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* AI Explanation Accordion */}
                 <div className="p-6 rounded-2xl glass-card border border-card-border space-y-4">
                   <h4 className="text-xs font-semibold text-text-primary">AI Advisor Report Summary</h4>
                   <p className="text-xs text-text-secondary leading-relaxed">
-                    This email exhibits severe red flags associated with financial phishing campaigns. The sender domain (<code className="bg-background/80 px-1 py-0.5 rounded text-danger">paypal-security-alert.com</code>) does not match Paypal's official cryptographic SPF records. The inclusion of immediate suspension warnings (<code className="bg-background/80 px-1 py-0.5 rounded">restricted within 24 hours</code>) is a textbook social engineering tactic designed to induce panic and bypass logical safety verification. 
+                    {resultData.summary}
                   </p>
-                  <p className="text-xs text-text-secondary leading-relaxed">
-                    The embedded link utilizes a URL shortener which resolves directly to a lookalike domain located in a high-risk server cluster block. Do not click links, download attachments, or reply to this message.
-                  </p>
+
+                  {resultData.senderAnalysis && (
+                    <div className="border-t border-card-border/40 pt-3">
+                      <span className="text-[10px] text-text-secondary font-semibold uppercase tracking-wider block mb-1">Sender Domain Analysis:</span>
+                      <p className="text-xs text-text-secondary leading-relaxed font-mono">
+                        {resultData.senderAnalysis}
+                      </p>
+                    </div>
+                  )}
 
                   <div className="border-t border-card-border/60 pt-4 flex justify-between items-center text-[10px]">
                     <span className="text-text-secondary font-medium">Recommended Action:</span>
-                    <span className="font-semibold text-danger bg-danger/10 border border-danger/15 px-2.5 py-0.5 rounded">
-                      Quarantine & Delete
+                    <span className={`font-semibold px-2.5 py-0.5 rounded ${
+                      resultData.verdict === "SAFE" ? "bg-success/10 text-success" : "bg-danger/10 text-danger border border-danger/15"
+                    }`}>
+                      {resultData.recommendation}
                     </span>
                   </div>
                 </div>
+              </motion.div>
+            )}
+
+            {errorMsg && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="p-6 rounded-2xl glass-card border border-danger/40 bg-danger/10 text-danger text-xs space-y-2"
+              >
+                <div className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4" /> Scan Failed
+                </div>
+                <div>{errorMsg}</div>
               </motion.div>
             )}
 

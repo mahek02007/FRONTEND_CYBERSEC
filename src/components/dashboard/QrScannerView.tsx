@@ -9,29 +9,56 @@ export default function QrScannerView() {
   const [scanning, setScanning] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [resultData, setResultData] = useState<{
+    verdict: "SAFE" | "SUSPICIOUS" | "MALICIOUS";
+    riskScore: number;
+    summary: string;
+    indicators: { type: string; description: string }[];
+    recommendation: string;
     decodedUrl: string;
     destination: string;
-    riskScore: number;
-    safetyStatus: "Safe" | "Threat";
-    explanation: string;
   } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const scanQrImage = async (file: File) => {
+    setScanning(true);
+    setShowResult(false);
+    setErrorMsg(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const res = await fetch("/api/scan/qr", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to scan QR code");
+      }
+
+      setResultData({
+        verdict: data.verdict,
+        riskScore: data.riskScore,
+        summary: data.summary,
+        indicators: data.indicators || [],
+        recommendation: data.recommendation,
+        decodedUrl: data.decodedUrl || "",
+        destination: data.destination || "",
+      });
+      setShowResult(true);
+    } catch (err: any) {
+      setErrorMsg(err.message || "An error occurred during QR code scanning.");
+    } finally {
+      setScanning(false);
+    }
+  };
 
   const loadSample = () => {
     setFileName("malicious_qr_code.png");
-    setScanning(true);
-    setShowResult(false);
-
-    setTimeout(() => {
-      setResultData({
-        decodedUrl: "https://qr-pay-auth.net/id/83912a",
-        destination: "http://billing-verification-portal-direct.com/sign-in",
-        riskScore: 94,
-        safetyStatus: "Threat",
-        explanation: "This QR code contains a shortened URL which redirects through multiple proxy nodes to a known phishing domain registered in Russia 3 days ago. The destination site mimics a utility billing login portal to steal user credentials."
-      });
-      setScanning(false);
-      setShowResult(true);
-    }, 1800);
+    setErrorMsg("Demo mode: Please upload a real QR code image to analyze.");
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -39,26 +66,14 @@ export default function QrScannerView() {
     if (!file) return;
 
     setFileName(file.name);
-    setScanning(true);
-    setShowResult(false);
-
-    setTimeout(() => {
-      setResultData({
-        decodedUrl: "https://menu-restaurant-portal.com/view-pdf",
-        destination: "https://menu-restaurant-portal.com/dinner-menu.pdf",
-        riskScore: 2,
-        safetyStatus: "Safe",
-        explanation: "The QR code points directly to a PDF document located on a verified server domain with an established history. No redirects or suspicious parameters were detected."
-      });
-      setScanning(false);
-      setShowResult(true);
-    }, 1800);
+    scanQrImage(file);
   };
 
   const clearForm = () => {
     setFileName(null);
     setShowResult(false);
     setResultData(null);
+    setErrorMsg(null);
   };
 
   return (
@@ -138,15 +153,15 @@ export default function QrScannerView() {
               >
                 {/* Result Card */}
                 <div className={`p-6 rounded-2xl glass-card border ${
-                  resultData.safetyStatus === "Safe" ? "border-success/20 bg-success/[0.01]" : "border-danger/25 bg-danger/[0.02]"
+                  resultData.verdict === "SAFE" ? "border-success/20 bg-success/[0.01]" : "border-danger/25 bg-danger/[0.02]"
                 }`}>
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 w-fit ${
-                        resultData.safetyStatus === "Safe" ? "bg-success/15 text-success border border-success/20" : "bg-danger/15 text-danger border border-danger/20"
+                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 w-fit border ${
+                        resultData.verdict === "SAFE" ? "bg-success/15 text-success border-success/20" : "bg-danger/15 text-danger border-danger/20"
                       }`}>
-                        {resultData.safetyStatus === "Safe" ? <ShieldCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
-                        {resultData.safetyStatus === "Safe" ? "Safe Destination Verified" : "Threat Warning Detected"}
+                        {resultData.verdict === "SAFE" ? <ShieldCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                        {resultData.verdict === "SAFE" ? "Safe Destination Verified" : `Threat Warning: ${resultData.verdict}`}
                       </span>
                       
                       <div className="mt-4 space-y-2">
@@ -156,7 +171,7 @@ export default function QrScannerView() {
                         </div>
                         <div>
                           <span className="text-[10px] text-text-secondary font-semibold uppercase tracking-wider block">Final Redirect Destination:</span>
-                          <span className={`text-xs font-mono break-all mt-0.5 flex items-center gap-1.5 ${resultData.safetyStatus === "Safe" ? "text-success" : "text-danger"}`}>
+                          <span className={`text-xs font-mono break-all mt-0.5 flex items-center gap-1.5 ${resultData.verdict === "SAFE" ? "text-success" : "text-danger"}`}>
                             {resultData.destination}
                             <a href={resultData.destination} target="_blank" rel="noopener noreferrer" className="text-text-secondary hover:text-primary">
                               <ExternalLink className="h-3.5 w-3.5" />
@@ -168,33 +183,59 @@ export default function QrScannerView() {
 
                     <div className="text-right flex-shrink-0">
                       <div className="text-[10px] uppercase font-mono font-medium text-text-secondary">Risk Score</div>
-                      <div className={`font-display font-extrabold text-3xl mt-0.5 ${resultData.safetyStatus === "Safe" ? "text-success" : "text-danger"}`}>
+                      <div className={`font-display font-extrabold text-3xl mt-0.5 ${resultData.verdict === "SAFE" ? "text-success" : "text-danger"}`}>
                         {resultData.riskScore}%
                       </div>
                     </div>
                   </div>
+
+                  {resultData.indicators.length > 0 && (
+                    <div className="mt-5 pt-4 border-t border-card-border/60">
+                      <span className="text-[10px] text-text-secondary font-semibold uppercase tracking-wider block mb-2">Threat Indicators:</span>
+                      <div className="flex flex-wrap gap-2">
+                        {resultData.indicators.map((ind, i) => (
+                          <span key={i} className="text-[10px] font-mono bg-danger/10 border border-danger/15 text-danger px-2.5 py-1 rounded-lg">
+                            ⚠ {ind.description}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* AI Explanation */}
                 <div className="p-6 rounded-2xl glass-card border border-card-border space-y-4">
                   <h4 className="text-xs font-semibold text-text-primary">AI Advisor Report</h4>
                   <p className="text-xs text-text-secondary leading-relaxed">
-                    {resultData.explanation}
+                    {resultData.summary}
                   </p>
 
                   <div className="border-t border-card-border/60 pt-4 flex justify-between items-center text-[10px]">
                     <span className="text-text-secondary font-medium">Recommended Action:</span>
                     <span className={`font-semibold px-2.5 py-0.5 rounded ${
-                      resultData.safetyStatus === "Safe" ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
+                      resultData.verdict === "SAFE" ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
                     }`}>
-                      {resultData.safetyStatus === "Safe" ? "Safe to Open" : "Do Not Open Destination Link"}
+                      {resultData.recommendation}
                     </span>
                   </div>
                 </div>
               </motion.div>
             )}
 
-            {!scanning && !showResult && (
+            {errorMsg && !scanning && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="p-6 rounded-2xl glass-card border border-danger/40 bg-danger/10 text-danger text-xs space-y-2"
+              >
+                <div className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4" /> Scan Notice
+                </div>
+                <div>{errorMsg}</div>
+              </motion.div>
+            )}
+
+            {!scanning && !showResult && !errorMsg && (
               <div className="p-8 rounded-2xl glass-card border border-card-border flex flex-col items-center justify-center text-center h-[380px] bg-background/10">
                 <div className="h-12 w-12 rounded-xl bg-card-solid border border-card-border flex items-center justify-center mb-4">
                   <QrCode className="h-6 w-6 text-text-secondary" />
