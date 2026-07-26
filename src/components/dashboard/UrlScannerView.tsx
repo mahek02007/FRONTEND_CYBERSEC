@@ -10,15 +10,13 @@ export default function UrlScannerView() {
   const [showResult, setShowResult] = useState(false);
   const [resultData, setResultData] = useState<{
     url: string;
+    verdict: "SAFE" | "SUSPICIOUS" | "MALICIOUS";
     riskScore: number;
-    threatLevel: "Low" | "Medium" | "Critical";
-    isHttps: boolean;
-    domainAge: string;
-    registrar: string;
-    safetyStatus: "Safe" | "Threat" | "Warning";
-    reputation: string;
-    explanation: string;
+    summary: string;
+    indicators: { type: string; description: string }[];
+    recommendation: string;
   } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadScamSample = () => {
     setUrlInput("http://microsoft-login-verify-account.com/billing");
@@ -28,51 +26,48 @@ export default function UrlScannerView() {
     setUrlInput("https://github.com/security");
   };
 
-  const handleScan = (e: React.FormEvent) => {
+  const handleScan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!urlInput.trim()) return;
 
     setScanning(true);
     setShowResult(false);
+    setErrorMsg(null);
 
-    setTimeout(() => {
-      const isPhishing = urlInput.toLowerCase().includes("verify") || urlInput.toLowerCase().includes("login") || urlInput.toLowerCase().includes("microsoft-login");
-      
-      if (isPhishing) {
-        setResultData({
-          url: urlInput,
-          riskScore: 78,
-          threatLevel: "Critical",
-          isHttps: false,
-          domainAge: "3 days ago",
-          registrar: "NameSilo LLC",
-          safetyStatus: "Threat",
-          reputation: "Suspicious (Blacklisted)",
-          explanation: "This URL pretends to be an official Microsoft verification portal but resolves to a newly registered domain. The connection lacks HTTPS encryption, exposing form data to credential-harvesting interceptors."
-        });
-      } else {
-        setResultData({
-          url: urlInput,
-          riskScore: 4,
-          threatLevel: "Low",
-          isHttps: true,
-          domainAge: "16 years ago",
-          registrar: "MarkMonitor Inc.",
-          safetyStatus: "Safe",
-          reputation: "Highly Trusted",
-          explanation: "The domain is fully authenticated with SSL/TLS encryption, has an established historical reputation, and is registered by an authorized entity with no active blocklist reports."
-        });
+    try {
+      const res = await fetch("/api/scan/url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: urlInput.trim() }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to scan URL");
       }
 
-      setScanning(false);
+      setResultData({
+        url: urlInput.trim(),
+        verdict: data.verdict,
+        riskScore: data.riskScore,
+        summary: data.summary,
+        indicators: data.indicators || [],
+        recommendation: data.recommendation,
+      });
       setShowResult(true);
-    }, 1600);
+    } catch (err: any) {
+      setErrorMsg(err.message || "An error occurred during URL scanning.");
+    } finally {
+      setScanning(false);
+    }
   };
 
   const clearForm = () => {
     setUrlInput("");
     setShowResult(false);
     setResultData(null);
+    setErrorMsg(null);
   };
 
   return (
@@ -174,15 +169,15 @@ export default function UrlScannerView() {
               >
                 {/* Result Card */}
                 <div className={`p-6 rounded-2xl glass-card border ${
-                  resultData.safetyStatus === "Safe" ? "border-success/20 bg-success/[0.01]" : "border-danger/25 bg-danger/[0.02]"
+                  resultData.verdict === "SAFE" ? "border-success/20 bg-success/[0.01]" : "border-danger/25 bg-danger/[0.02]"
                 }`}>
                   <div className="flex items-start justify-between">
                     <div>
                       <span className={`text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 w-fit ${
-                        resultData.safetyStatus === "Safe" ? "bg-success/15 text-success border border-success/20" : "bg-danger/15 text-danger border border-danger/20"
+                        resultData.verdict === "SAFE" ? "bg-success/15 text-success border border-success/20" : "bg-danger/15 text-danger border border-danger/20"
                       }`}>
-                        {resultData.safetyStatus === "Safe" ? <ShieldCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
-                        {resultData.safetyStatus === "Safe" ? "Safe Website Verified" : "Threat Warning: " + resultData.threatLevel}
+                        {resultData.verdict === "SAFE" ? <ShieldCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                        {resultData.verdict === "SAFE" ? "Safe Website Verified" : `Threat Warning: ${resultData.verdict}`}
                       </span>
                       <h3 className="font-display font-bold text-lg text-text-primary mt-4 break-all flex items-center gap-1.5">
                         {resultData.url}
@@ -190,58 +185,61 @@ export default function UrlScannerView() {
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       </h3>
-                      <p className="text-[10px] text-text-secondary mt-1">Reputation Status: <strong className={resultData.safetyStatus === "Safe" ? "text-success" : "text-danger"}>{resultData.reputation}</strong></p>
+                      <p className="text-[10px] text-text-secondary mt-1">Classification: <strong className={resultData.verdict === "SAFE" ? "text-success" : "text-danger"}>{resultData.verdict}</strong></p>
                     </div>
 
                     <div className="text-right">
                       <div className="text-[10px] uppercase font-mono font-medium text-text-secondary">Risk Score</div>
-                      <div className={`font-display font-extrabold text-3xl mt-0.5 ${resultData.safetyStatus === "Safe" ? "text-success" : "text-danger"}`}>
+                      <div className={`font-display font-extrabold text-3xl mt-0.5 ${resultData.verdict === "SAFE" ? "text-success" : "text-danger"}`}>
                         {resultData.riskScore}%
                       </div>
                     </div>
                   </div>
 
                   {/* Core indicators */}
-                  <div className="grid grid-cols-2 gap-4 mt-6 border-t border-card-border/60 pt-5 text-xs">
-                    <div>
-                      <span className="text-text-secondary">HTTPS Connection:</span>
-                      <span className={`font-semibold block mt-1 ${resultData.isHttps ? "text-success" : "text-danger"}`}>
-                        {resultData.isHttps ? "Secure (SSL Active)" : "Insecure (No SSL)"}
-                      </span>
+                  {resultData.indicators.length > 0 && (
+                    <div className="mt-6 border-t border-card-border/60 pt-5 text-xs space-y-2">
+                      <span className="text-text-secondary font-semibold text-[10px] uppercase tracking-wider block">Threat Indicators:</span>
+                      <div className="flex flex-wrap gap-2">
+                        {resultData.indicators.map((ind, idx) => (
+                          <span key={idx} className="text-[10px] font-mono bg-danger/10 border border-danger/15 text-danger px-2.5 py-1 rounded-lg">
+                            ⚠ {ind.type}: {ind.description}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-text-secondary">Domain Registered:</span>
-                      <span className="font-semibold text-text-primary block mt-1">{resultData.domainAge}</span>
-                    </div>
-                    <div>
-                      <span className="text-text-secondary">Authorized Registrar:</span>
-                      <span className="font-semibold text-text-primary block mt-1">{resultData.registrar}</span>
-                    </div>
-                    <div>
-                      <span className="text-text-secondary">Risk Evaluation:</span>
-                      <span className={`font-semibold block mt-1 ${resultData.safetyStatus === "Safe" ? "text-success" : "text-danger"}`}>
-                        {resultData.safetyStatus === "Safe" ? "Minimal Threats Found" : "Critical Scam Vector"}
-                      </span>
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Explanation text */}
                 <div className="p-6 rounded-2xl glass-card border border-card-border space-y-4">
-                  <h4 className="text-xs font-semibold text-text-primary">Advisor Details</h4>
+                  <h4 className="text-xs font-semibold text-text-primary">Advisor Summary</h4>
                   <p className="text-xs text-text-secondary leading-relaxed">
-                    {resultData.explanation}
+                    {resultData.summary}
                   </p>
 
                   <div className="border-t border-card-border/60 pt-4 flex justify-between items-center text-[10px]">
                     <span className="text-text-secondary font-medium">Recommended Action:</span>
                     <span className={`font-semibold px-2.5 py-0.5 rounded ${
-                      resultData.safetyStatus === "Safe" ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
+                      resultData.verdict === "SAFE" ? "bg-success/10 text-success" : "bg-danger/10 text-danger"
                     }`}>
-                      {resultData.safetyStatus === "Safe" ? "Proceed Safely" : "Block Domain Redirection"}
+                      {resultData.recommendation}
                     </span>
                   </div>
                 </div>
+              </motion.div>
+            )}
+
+            {errorMsg && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="p-6 rounded-2xl glass-card border border-danger/40 bg-danger/10 text-danger text-xs space-y-2"
+              >
+                <div className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="h-4 w-4" /> Scan Failed
+                </div>
+                <div>{errorMsg}</div>
               </motion.div>
             )}
 
