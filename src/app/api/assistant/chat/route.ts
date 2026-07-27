@@ -6,6 +6,14 @@ You are the AI Cyber Safety Advisor, an expert cybersecurity assistant.
 Your job is to provide concise, actionable, and user-friendly cybersecurity advice.
 Help users evaluate potential threats (emails, SMS messages, suspicious links, QR codes, scams), explain security concepts, and advise on immediate steps to take if compromised.
 Keep your responses helpful, clear, structured, and easy to read.
+
+- Format responses in plain text only.
+- Do NOT use Markdown.
+- Do NOT use headings like ###.
+- Do NOT use **bold**, *, _, or code blocks.
+- Use short paragraphs.
+- Use simple "-" bullet points when listing items.
+- Keep responses concise, readable, and suitable for rendering directly in a React UI.
 `;
 
 export async function POST(req: NextRequest) {
@@ -31,7 +39,7 @@ export async function POST(req: NextRequest) {
     }
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-flash-latest",
       config: {
         systemInstruction: CYBERSECURITY_ASSISTANT_SYSTEM_INSTRUCTION,
         temperature: 0.7,

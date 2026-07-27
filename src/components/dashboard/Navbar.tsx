@@ -93,52 +93,51 @@ export default function Navbar({ onMenuToggle, setCurrentView }: NavbarProps) {
 
           <AnimatePresence>
             {showNotifications && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setShowNotifications(false)} />
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 10 }}
-                  className="absolute right-0 mt-2 w-80 rounded-2xl glass-card border border-card-border p-4 shadow-xl z-20"
-                >
-                  <div className="flex items-center justify-between border-b border-card-border pb-3 mb-3">
-                    <span className="font-semibold text-xs text-text-primary">Notifications</span>
-                    <button className="text-[10px] text-primary hover:text-blue-400 font-semibold focus:outline-none">
-                      Mark all read
-                    </button>
-                  </div>
+              <motion.div
+                key="notifications-menu"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="absolute right-0 mt-2 w-80 rounded-2xl glass-card border border-card-border p-4 shadow-xl z-20"
+              >
+                <div className="fixed inset-0 -z-10" onClick={() => setShowNotifications(false)} />
+                <div className="flex items-center justify-between border-b border-card-border pb-3 mb-3">
+                  <span className="font-semibold text-xs text-text-primary">Notifications</span>
+                  <button className="text-[10px] text-primary hover:text-blue-400 font-semibold focus:outline-none">
+                    Mark all read
+                  </button>
+                </div>
 
-                  <div className="space-y-3 max-h-64 overflow-y-auto no-scrollbar">
-                    {notifications.map((notif) => (
-                      <div
-                        key={notif.id}
-                        className={`p-2.5 rounded-xl border transition-all flex items-start gap-2.5 ${
-                          notif.read
-                            ? "bg-background/20 border-transparent"
-                            : "bg-primary/5 border-primary/10"
-                        }`}
-                      >
-                        {notif.critical ? (
-                          <ShieldAlert className="h-4 w-4 text-danger flex-shrink-0 mt-0.5" />
-                        ) : (
-                          <Check className="h-4 w-4 text-success flex-shrink-0 mt-0.5" />
-                        )}
-                        <div className="flex-1">
-                          <div className="text-xs font-semibold text-text-primary leading-tight">
-                            {notif.title}
-                          </div>
-                          <p className="text-[10px] text-text-secondary mt-0.5 leading-relaxed">
-                            {notif.desc}
-                          </p>
-                          <span className="text-[9px] text-text-secondary mt-1 block">
-                            {notif.time}
-                          </span>
+                <div className="space-y-3 max-h-64 overflow-y-auto no-scrollbar">
+                  {notifications.map((notif) => (
+                    <div
+                      key={notif.id}
+                      className={`p-2.5 rounded-xl border transition-all flex items-start gap-2.5 ${
+                        notif.read
+                          ? "bg-background/20 border-transparent"
+                          : "bg-primary/5 border-primary/10"
+                      }`}
+                    >
+                      {notif.critical ? (
+                        <ShieldAlert className="h-4 w-4 text-danger flex-shrink-0 mt-0.5" />
+                      ) : (
+                        <Check className="h-4 w-4 text-success flex-shrink-0 mt-0.5" />
+                      )}
+                      <div className="flex-1">
+                        <div className="text-xs font-semibold text-text-primary leading-tight">
+                          {notif.title}
                         </div>
+                        <p className="text-[10px] text-text-secondary mt-0.5 leading-relaxed">
+                          {notif.desc}
+                        </p>
+                        <span className="text-[9px] text-text-secondary mt-1 block">
+                          {notif.time}
+                        </span>
                       </div>
-                    ))}
-                  </div>
-                </motion.div>
-              </>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
             )}
           </AnimatePresence>
         </div>
@@ -161,41 +160,40 @@ export default function Navbar({ onMenuToggle, setCurrentView }: NavbarProps) {
 
           <AnimatePresence>
             {showProfileMenu && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setShowProfileMenu(false)} />
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 10 }}
-                  className="absolute right-0 mt-2 w-48 rounded-2xl glass-card border border-card-border p-2 shadow-xl z-20"
+              <motion.div
+                key="profile-menu"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="absolute right-0 mt-2 w-48 rounded-2xl glass-card border border-card-border p-2 shadow-xl z-20"
+              >
+                <div className="fixed inset-0 -z-10" onClick={() => setShowProfileMenu(false)} />
+                <button
+                  onClick={() => {
+                    setCurrentView("settings");
+                    setShowProfileMenu(false);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-text-secondary hover:bg-card-solid hover:text-text-primary transition-colors text-left"
                 >
-                  <button
-                    onClick={() => {
-                      setCurrentView("settings");
-                      setShowProfileMenu(false);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-text-secondary hover:bg-card-solid hover:text-text-primary transition-colors text-left"
-                  >
-                    <User className="h-4 w-4" /> My Profile
-                  </button>
-                  <button
-                    onClick={() => {
-                      setCurrentView("settings");
-                      setShowProfileMenu(false);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-text-secondary hover:bg-card-solid hover:text-text-primary transition-colors text-left"
-                  >
-                    <User className="h-4 w-4" /> Account Settings
-                  </button>
-                  <div className="h-px bg-card-border my-1" />
-                  <Link
-                    href="/login"
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-danger hover:bg-danger/10 transition-colors text-left"
-                  >
-                    <LogOut className="h-4 w-4" /> Log Out
-                  </Link>
-                </motion.div>
-              </>
+                  <User className="h-4 w-4" /> My Profile
+                </button>
+                <button
+                  onClick={() => {
+                    setCurrentView("settings");
+                    setShowProfileMenu(false);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-text-secondary hover:bg-card-solid hover:text-text-primary transition-colors text-left"
+                >
+                  <User className="h-4 w-4" /> Account Settings
+                </button>
+                <div className="h-px bg-card-border my-1" />
+                <Link
+                  href="/login"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs text-danger hover:bg-danger/10 transition-colors text-left"
+                >
+                  <LogOut className="h-4 w-4" /> Log Out
+                </Link>
+              </motion.div>
             )}
           </AnimatePresence>
         </div>

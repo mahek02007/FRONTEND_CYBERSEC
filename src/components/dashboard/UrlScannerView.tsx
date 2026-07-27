@@ -150,6 +150,7 @@ export default function UrlScannerView() {
           <AnimatePresence mode="wait">
             {scanning && (
               <motion.div
+                key="scanning-loader"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
@@ -163,6 +164,7 @@ export default function UrlScannerView() {
 
             {showResult && resultData && !scanning && (
               <motion.div
+                key="scan-results"
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="space-y-6"
@@ -232,6 +234,7 @@ export default function UrlScannerView() {
 
             {errorMsg && (
               <motion.div
+                key="scan-error"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="p-6 rounded-2xl glass-card border border-danger/40 bg-danger/10 text-danger text-xs space-y-2"
@@ -243,8 +246,8 @@ export default function UrlScannerView() {
               </motion.div>
             )}
 
-            {!scanning && !showResult && (
-              <div className="p-8 rounded-2xl glass-card border border-card-border flex flex-col items-center justify-center text-center h-[380px] bg-background/10">
+            {!scanning && !showResult && !errorMsg && (
+              <div key="awaiting-input" className="p-8 rounded-2xl glass-card border border-card-border flex flex-col items-center justify-center text-center h-[380px] bg-background/10">
                 <div className="h-12 w-12 rounded-xl bg-card-solid border border-card-border flex items-center justify-center mb-4">
                   <Globe className="h-6 w-6 text-text-secondary" />
                 </div>

@@ -322,6 +322,7 @@ export default function LandingPage() {
               <AnimatePresence mode="wait">
                 {(quickScanResult.scanning || quickScanResult.finished) && (
                   <motion.div
+                    key="quick-scan-status"
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
@@ -595,6 +596,7 @@ export default function LandingPage() {
               <AnimatePresence>
                 {activeFaq === idx && (
                   <motion.div
+                    key={`faq-${idx}`}
                     initial={{ height: 0 }}
                     animate={{ height: "auto" }}
                     exit={{ height: 0 }}

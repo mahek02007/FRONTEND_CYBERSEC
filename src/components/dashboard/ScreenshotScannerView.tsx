@@ -140,6 +140,7 @@ export default function ScreenshotScannerView() {
           <AnimatePresence mode="wait">
             {scanning && (
               <motion.div
+                key="scanning-loader"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
@@ -153,6 +154,7 @@ export default function ScreenshotScannerView() {
 
             {showResult && resultData && !scanning && (
               <motion.div
+                key="scan-results"
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="grid grid-cols-1 md:grid-cols-12 gap-6"
@@ -230,6 +232,7 @@ export default function ScreenshotScannerView() {
 
             {errorMsg && !scanning && (
               <motion.div
+                key="scan-error"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="p-6 rounded-2xl glass-card border border-danger/40 bg-danger/10 text-danger text-xs space-y-2"
@@ -241,8 +244,8 @@ export default function ScreenshotScannerView() {
               </motion.div>
             )}
 
-            {!scanning && !showResult && (
-              <div className="p-8 rounded-2xl glass-card border border-card-border flex flex-col items-center justify-center text-center h-[430px] bg-background/10">
+            {!scanning && !showResult && !errorMsg && (
+              <div key="awaiting-input" className="p-8 rounded-2xl glass-card border border-card-border flex flex-col items-center justify-center text-center h-[430px] bg-background/10">
                 <div className="h-12 w-12 rounded-xl bg-card-solid border border-card-border flex items-center justify-center mb-4">
                   <ImageIcon className="h-6 w-6 text-text-secondary" />
                 </div>
