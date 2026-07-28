@@ -24,8 +24,7 @@ An AI-powered cybersecurity analysis dashboard that evaluates emails, SMS messag
 
 ## Demo
 
-- **Live Demo**: [Insert Live Demo Link Here]
-  ---
+- **Live Demo**: [https://aicybersecurityadvisor--tambolimahek451.replit.app]
 
 ## Tech Stack
 
