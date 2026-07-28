@@ -25,19 +25,7 @@ An AI-powered cybersecurity analysis dashboard that evaluates emails, SMS messag
 ## Demo
 
 - **Live Demo**: [Insert Live Demo Link Here]
-- **Demo Video**: [Insert Demo Video Link Here]
-
----
-
-## Screenshots
-
-*(Placeholders for UI Screenshots)*
-
-- `![Dashboard Overview](path/to/screenshot-overview.png)`
-- `![Email & SMS Scanner](path/to/screenshot-scanner.png)`
-- `![Multimodal Vision Scanner](path/to/screenshot-vision.png)`
-
----
+  ---
 
 ## Tech Stack
 
